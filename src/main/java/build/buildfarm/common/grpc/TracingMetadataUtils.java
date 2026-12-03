@@ -19,6 +19,7 @@ import com.google.common.annotations.VisibleForTesting;
 import io.grpc.ClientInterceptor;
 import io.grpc.Context;
 import io.grpc.Contexts;
+import io.grpc.ForwardingServerCallListener.SimpleForwardingServerCallListener;
 import io.grpc.Metadata;
 import io.grpc.ServerCall;
 import io.grpc.ServerCall.Listener;
@@ -26,8 +27,11 @@ import io.grpc.ServerCallHandler;
 import io.grpc.ServerInterceptor;
 import io.grpc.protobuf.ProtoUtils;
 import io.grpc.stub.MetadataUtils;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.MDC;
 
 /** Utility functions to handle Metadata for remote Grpc calls. */
 public final class TracingMetadataUtils {
@@ -82,7 +86,89 @@ public final class TracingMetadataUtils {
         onMetadata.accept(meta);
       }
       Context ctx = Context.current().withValue(CONTEXT_KEY, meta);
-      return Contexts.interceptCall(ctx, call, headers, next);
+      Map<String, String> mdc = mdcFor(meta);
+      Listener<ReqT> listener = Contexts.interceptCall(ctx, call, headers, next);
+      return mdc.isEmpty() ? listener : new MdcListener<>(listener, mdc);
+    }
+  }
+
+  @VisibleForTesting public static final String MDC_TOOL_INVOCATION_ID = "tool_invocation_id";
+
+  @VisibleForTesting
+  public static final String MDC_CORRELATED_INVOCATIONS_ID = "correlated_invocations_id";
+
+  @VisibleForTesting public static final String MDC_ACTION_ID = "action_id";
+
+  private static Map<String, String> mdcFor(RequestMetadata meta) {
+    Map<String, String> mdc = new LinkedHashMap<>();
+    putIfNotEmpty(mdc, MDC_TOOL_INVOCATION_ID, meta.getToolInvocationId());
+    putIfNotEmpty(mdc, MDC_CORRELATED_INVOCATIONS_ID, meta.getCorrelatedInvocationsId());
+    putIfNotEmpty(mdc, MDC_ACTION_ID, meta.getActionId());
+    return mdc;
+  }
+
+  private static void putIfNotEmpty(Map<String, String> map, String key, String value) {
+    if (!value.isEmpty()) {
+      map.put(key, value);
+    }
+  }
+
+  /**
+   * Applies request metadata to the SLF4J MDC for the duration of each listener callback. MDC is
+   * thread-local and gRPC may deliver callbacks on different threads, so it is set and restored
+   * around every callback rather than once per call. Prior values are restored, not just removed,
+   * so nested or pooled-thread usage is not clobbered.
+   */
+  private static final class MdcListener<ReqT> extends SimpleForwardingServerCallListener<ReqT> {
+    private final Map<String, String> mdc;
+
+    MdcListener(Listener<ReqT> delegate, Map<String, String> mdc) {
+      super(delegate);
+      this.mdc = mdc;
+    }
+
+    private void run(Runnable callback) {
+      Map<String, String> previous = new LinkedHashMap<>();
+      for (Map.Entry<String, String> entry : mdc.entrySet()) {
+        previous.put(entry.getKey(), MDC.get(entry.getKey()));
+        MDC.put(entry.getKey(), entry.getValue());
+      }
+      try {
+        callback.run();
+      } finally {
+        for (Map.Entry<String, String> entry : previous.entrySet()) {
+          if (entry.getValue() == null) {
+            MDC.remove(entry.getKey());
+          } else {
+            MDC.put(entry.getKey(), entry.getValue());
+          }
+        }
+      }
+    }
+
+    @Override
+    public void onMessage(ReqT message) {
+      run(() -> super.onMessage(message));
+    }
+
+    @Override
+    public void onHalfClose() {
+      run(super::onHalfClose);
+    }
+
+    @Override
+    public void onCancel() {
+      run(super::onCancel);
+    }
+
+    @Override
+    public void onComplete() {
+      run(super::onComplete);
+    }
+
+    @Override
+    public void onReady() {
+      run(super::onReady);
     }
   }
 }
