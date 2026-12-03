@@ -100,6 +100,7 @@
     "org.openjdk.jmh:jmh-generator-annprocess": -1162360421,
     "org.projectlombok:lombok": 801552971,
     "org.slf4j:jul-to-slf4j": -1747944860,
+    "org.slf4j:slf4j-api": -197708565,
     "org.slf4j:slf4j-simple": -917181919,
     "org.threeten:threetenbp": -801666435,
     "org.xerial:sqlite-jdbc": -1625764816,
@@ -1507,12 +1508,7 @@
     "commons-logging:commons-logging:1.2": "commons-logging:commons-logging:1.1.3",
     "org.apache.httpcomponents:httpcore:4.4.13": "org.apache.httpcomponents:httpcore:4.4.16",
     "org.javassist:javassist:3.25.0-GA": "org.javassist:javassist:3.28.0-GA",
-    "org.ow2.asm:asm:9.11.1": "org.ow2.asm:asm:9.6",
-    "org.slf4j:slf4j-api:1.7.30": "org.slf4j:slf4j-api:2.0.17",
-    "org.slf4j:slf4j-api:1.7.32": "org.slf4j:slf4j-api:2.0.17",
-    "org.slf4j:slf4j-api:1.7.36": "org.slf4j:slf4j-api:2.0.17",
-    "org.slf4j:slf4j-api:2.0.13": "org.slf4j:slf4j-api:2.0.17",
-    "org.slf4j:slf4j-api:2.0.20": "org.slf4j:slf4j-api:2.0.17"
+    "org.ow2.asm:asm:9.11.1": "org.ow2.asm:asm:9.6"
   },
   "dependencies": {
     "ch.qos.logback.contrib:logback-jackson": [

@@ -25,6 +25,7 @@ java_test(
         "//src/main/java/build/buildfarm/common",
         "//src/main/java/build/buildfarm/common/grpc",
         "//src/test/java/build/buildfarm:test_runner",
+        "@buildfarm_maven//:ch_qos_logback_logback_classic",
         "@buildfarm_maven//:com_google_guava_guava",
         "@buildfarm_maven//:com_google_protobuf_protobuf_java",
         "@buildfarm_maven//:com_google_truth_truth",
@@ -35,7 +36,9 @@ java_test(
         "@buildfarm_maven//:io_grpc_grpc_testing",
         "@buildfarm_maven//:io_grpc_grpc_util",
         "@buildfarm_maven//:org_mockito_mockito_core",
+        "@buildfarm_maven//:org_slf4j_slf4j_api",
         "@googleapis//google/bytestream:bytestream_java_grpc",
         "@googleapis//google/bytestream:bytestream_java_proto",
+        "@remoteapis//build/bazel/remote/execution/v2:remote_execution_java_proto",
     ],
 )
