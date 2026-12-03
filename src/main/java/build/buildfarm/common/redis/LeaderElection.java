@@ -388,7 +388,12 @@ public class LeaderElection implements Closeable {
    * @return true if resignation was successful, false if not currently leader
    */
   public boolean resignLeadership(UnifiedJedis jedis, String electionKey) {
-    if (closed.get()) {
+    return resignLeadership(jedis, electionKey, false);
+  }
+
+  private boolean resignLeadership(
+      UnifiedJedis jedis, String electionKey, boolean allowWhenClosed) {
+    if (closed.get() && !allowWhenClosed) {
       return false;
     }
 
@@ -494,14 +499,11 @@ public class LeaderElection implements Closeable {
     if (closed.compareAndSet(false, true)) {
       log.info(String.format("Closing LeaderElection for node '%s'", nodeId));
 
-      // Stop renewal task
-      renewalExecutor.shutdown();
-
       // Resign all active leaderships
       activeElections.forEach(
           (electionKey, state) -> {
             try {
-              resignLeadership(state.jedis, electionKey);
+              resignLeadership(state.jedis, electionKey, true);
             } catch (Exception e) {
               log.warning(
                   String.format(
@@ -509,6 +511,10 @@ public class LeaderElection implements Closeable {
                       electionKey, e.getMessage()));
             }
           });
+
+      // Stop renewal after all leadership-loss callbacks have been submitted. shutdown() allows
+      // those already-submitted callbacks to complete before awaitTermination returns.
+      renewalExecutor.shutdown();
 
       // Wait for executor shutdown
       try {

@@ -18,7 +18,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 
 import build.buildfarm.common.config.BuildfarmConfigs;
-import build.buildfarm.instance.shard.JedisClusterFactory;
+import build.buildfarm.shard.backplane.JedisClusterFactory;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -116,7 +116,8 @@ public class LeaderElectionTest {
 
   @Test
   public void testConstructorWithAllDefaults() {
-    LeaderElection election = createElection("node1");
+    LeaderElection election = new LeaderElection("node1");
+    electionsToClose.add(election);
 
     assertThat(election.getNodeId()).isEqualTo("node1");
     assertThat(election.getLeaseDuration()).isEqualTo(Duration.ofSeconds(60));
